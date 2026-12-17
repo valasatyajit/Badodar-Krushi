@@ -1,0 +1,354 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connectivity probe path remains denied to protect data
+    match /test/{docId} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/admin_users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data.active == true &&
+        get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isVerifiedAdmin() {
+      return isVerifiedEmail() && isAdmin();
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && (lang == 'gu' || lang == 'en');
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidAgriCategory(cat) {
+      return cat is string && cat in [
+        'groundnut',
+        'cotton',
+        'sesame',
+        'wheat',
+        'seeds',
+        'fertilizers',
+        'irrigation',
+        'diseases_pests',
+        'harvesting',
+        'farming_techniques'
+      ];
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidWeatherReport(data) {
+      return data.keys().hasAll([
+          'title', 'description', 'language', 'category',
+          'temperatureC', 'rainfallMm', 'windKmh', 'humidityPercent',
+          'reportDate', 'published', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'description', 'language', 'category',
+          'temperatureC', 'rainfallMm', 'windKmh', 'humidityPercent',
+          'warningText', 'reportDate', 'imageUrl', 'pdfUrl', 'pdfName',
+          'published', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 3000 &&
+        isValidLanguage(data.language) &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+        data.temperatureC is number && data.temperatureC >= -10 && data.temperatureC <= 60 &&
+        data.rainfallMm is number && data.rainfallMm >= 0 && data.rainfallMm <= 2000 &&
+        data.windKmh is number && data.windKmh >= 0 && data.windKmh <= 300 &&
+        data.humidityPercent is number && data.humidityPercent >= 0 && data.humidityPercent <= 100 &&
+        data.reportDate is string && data.reportDate.size() >= 8 && data.reportDate.size() <= 30 &&
+        isValidOptionalString(data, 'warningText', 500) &&
+        isValidOptionalString(data, 'imageUrl', 1000) &&
+        isValidOptionalString(data, 'pdfUrl', 1000) &&
+        isValidOptionalString(data, 'pdfName', 200) &&
+        data.published is bool &&
+        data.createdBy is string && data.createdBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAgricultureArticle(data) {
+      return data.keys().hasAll([
+          'title', 'description', 'language', 'category',
+          'published', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'summary', 'description', 'language', 'category',
+          'imageUrl', 'pdfUrl', 'pdfName',
+          'published', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
+        isValidOptionalString(data, 'summary', 500) &&
+        data.description is string && data.description.size() >= 2 && data.description.size() <= 8000 &&
+        isValidLanguage(data.language) &&
+        isValidAgriCategory(data.category) &&
+        isValidOptionalString(data, 'imageUrl', 1000) &&
+        isValidOptionalString(data, 'pdfUrl', 1000) &&
+        isValidOptionalString(data, 'pdfName', 200) &&
+        data.published is bool &&
+        data.createdBy is string && data.createdBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGovernmentScheme(data) {
+      return data.keys().hasAll([
+          'title', 'description', 'language', 'category',
+          'eligibility', 'requiredDocuments', 'officialUrl',
+          'published', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'description', 'language', 'category',
+          'eligibility', 'requiredDocuments', 'officialUrl', 'officialLabel',
+          'published', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
+        data.description is string && data.description.size() >= 2 && data.description.size() <= 4000 &&
+        isValidLanguage(data.language) &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.eligibility is string && data.eligibility.size() >= 2 && data.eligibility.size() <= 1000 &&
+        data.requiredDocuments is list && data.requiredDocuments.size() >= 1 && data.requiredDocuments.size() <= 15 &&
+        data.requiredDocuments[0] is string && data.requiredDocuments[0].size() <= 160 &&
+        data.officialUrl is string && data.officialUrl.size() >= 8 && data.officialUrl.size() <= 500 &&
+        data.officialUrl.matches('^https://.*') &&
+        isValidOptionalString(data, 'officialLabel', 120) &&
+        data.published is bool &&
+        data.createdBy is string && data.createdBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMarketPrice(data) {
+      return data.keys().hasAll([
+          'title', 'language', 'category', 'cropName',
+          'priceInr', 'unit', 'marketSource', 'priceDate',
+          'published', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'description', 'language', 'category', 'cropName',
+          'priceInr', 'unit', 'marketSource', 'priceDate',
+          'published', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        isValidOptionalString(data, 'description', 1000) &&
+        isValidLanguage(data.language) &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.cropName is string && data.cropName.size() >= 1 && data.cropName.size() <= 120 &&
+        data.priceInr is number && data.priceInr >= 0 && data.priceInr <= 1000000 &&
+        data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 60 &&
+        data.marketSource is string && data.marketSource.size() >= 1 && data.marketSource.size() <= 160 &&
+        data.priceDate is string && data.priceDate.size() >= 8 && data.priceDate.size() <= 30 &&
+        data.published is bool &&
+        data.createdBy is string && data.createdBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll([
+          'title', 'description', 'language', 'category',
+          'published', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'description', 'language', 'category',
+          'imageUrl', 'pdfUrl', 'pdfName',
+          'published', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
+        data.description is string && data.description.size() >= 2 && data.description.size() <= 5000 &&
+        isValidLanguage(data.language) &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        isValidOptionalString(data, 'imageUrl', 1000) &&
+        isValidOptionalString(data, 'pdfUrl', 1000) &&
+        isValidOptionalString(data, 'pdfName', 200) &&
+        data.published is bool &&
+        data.createdBy is string && data.createdBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'title', 'description', 'language', 'category', 'priority',
+          'published', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'description', 'language', 'category', 'priority',
+          'published', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+        data.description is string && data.description.size() >= 2 && data.description.size() <= 1000 &&
+        isValidLanguage(data.language) &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.priority is string && (data.priority == 'normal' || data.priority == 'alert') &&
+        data.published is bool &&
+        data.createdBy is string && data.createdBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAppSetting(data) {
+      return data.keys().hasAll(['defaultLanguage', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['villageNameGu', 'villageNameEn', 'defaultLanguage', 'updatedBy', 'updatedAt']) &&
+        isValidLanguage(data.defaultLanguage) &&
+        isValidOptionalString(data, 'villageNameGu', 120) &&
+        isValidOptionalString(data, 'villageNameEn', 120) &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Admin Users: Strictly console-managed writes; authenticated user may only read their own record
+    match /admin_users/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list: if false;
+      allow write: if false;
+    }
+
+    // Manual Weather Reports
+    match /weather_reports/{reportId} {
+      allow get: if isValidId(reportId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isSignedIn() && isValidId(reportId) && isValidWeatherReport(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time && isVerifiedAdmin();
+      allow update: if isSignedIn() && isValidId(reportId) && isValidWeatherReport(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().createdBy == existing().createdBy &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'language', 'category',
+          'temperatureC', 'rainfallMm', 'windKmh', 'humidityPercent',
+          'warningText', 'reportDate', 'imageUrl', 'pdfUrl', 'pdfName',
+          'published', 'updatedAt'
+        ]) && isVerifiedAdmin();
+      allow delete: if isValidId(reportId) && isVerifiedAdmin();
+    }
+
+    // Agriculture Articles
+    match /agriculture_articles/{articleId} {
+      allow get: if isValidId(articleId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isSignedIn() && isValidId(articleId) && isValidAgricultureArticle(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time && isVerifiedAdmin();
+      allow update: if isSignedIn() && isValidId(articleId) && isValidAgricultureArticle(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().createdBy == existing().createdBy &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'summary', 'description', 'language', 'category',
+          'imageUrl', 'pdfUrl', 'pdfName', 'published', 'updatedAt'
+        ]) && isVerifiedAdmin();
+      allow delete: if isValidId(articleId) && isVerifiedAdmin();
+    }
+
+    // Government Schemes
+    match /government_schemes/{schemeId} {
+      allow get: if isValidId(schemeId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isSignedIn() && isValidId(schemeId) && isValidGovernmentScheme(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time && isVerifiedAdmin();
+      allow update: if isSignedIn() && isValidId(schemeId) && isValidGovernmentScheme(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().createdBy == existing().createdBy &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'language', 'category',
+          'eligibility', 'requiredDocuments', 'officialUrl', 'officialLabel',
+          'published', 'updatedAt'
+        ]) && isVerifiedAdmin();
+      allow delete: if isValidId(schemeId) && isVerifiedAdmin();
+    }
+
+    // Market Prices (Manual Entry)
+    match /market_prices/{priceId} {
+      allow get: if isValidId(priceId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isSignedIn() && isValidId(priceId) && isValidMarketPrice(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time && isVerifiedAdmin();
+      allow update: if isSignedIn() && isValidId(priceId) && isValidMarketPrice(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().createdBy == existing().createdBy &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'language', 'category', 'cropName',
+          'priceInr', 'unit', 'marketSource', 'priceDate', 'published', 'updatedAt'
+        ]) && isVerifiedAdmin();
+      allow delete: if isValidId(priceId) && isVerifiedAdmin();
+    }
+
+    // News & Announcements
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isSignedIn() && isValidId(announcementId) && isValidAnnouncement(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time && isVerifiedAdmin();
+      allow update: if isSignedIn() && isValidId(announcementId) && isValidAnnouncement(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().createdBy == existing().createdBy &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'language', 'category',
+          'imageUrl', 'pdfUrl', 'pdfName', 'published', 'updatedAt'
+        ]) && isVerifiedAdmin();
+      allow delete: if isValidId(announcementId) && isVerifiedAdmin();
+    }
+
+    // Notifications
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isSignedIn() && isValidId(notificationId) && isValidNotification(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time && isVerifiedAdmin();
+      allow update: if isSignedIn() && isValidId(notificationId) && isValidNotification(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().createdBy == existing().createdBy &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'language', 'category', 'priority',
+          'published', 'updatedAt'
+        ]) && isVerifiedAdmin();
+      allow delete: if isValidId(notificationId) && isVerifiedAdmin();
+    }
+
+    // App Settings
+    match /app_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create: if isSignedIn() && isValidId(settingId) && isValidAppSetting(incoming()) &&
+        incoming().updatedAt == request.time && isVerifiedAdmin();
+      allow update: if isSignedIn() && isValidId(settingId) && isValidAppSetting(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'villageNameGu', 'villageNameEn', 'defaultLanguage', 'updatedBy', 'updatedAt'
+        ]) && isVerifiedAdmin();
+      allow delete: if false;
+    }
+  }
+}

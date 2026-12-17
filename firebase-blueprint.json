@@ -1,0 +1,267 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized village administrator record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "active"]
+    },
+    "WeatherReport": {
+      "title": "WeatherReport",
+      "description": "Admin-reported manual weather update for Badodar village.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "language": { "type": "string", "enum": ["gu", "en"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "temperatureC": { "type": "number" },
+        "rainfallMm": { "type": "number" },
+        "windKmh": { "type": "number" },
+        "humidityPercent": { "type": "number" },
+        "warningText": { "type": "string", "maxLength": 500 },
+        "reportDate": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "pdfUrl": { "type": "string", "maxLength": 1000 },
+        "pdfName": { "type": "string", "maxLength": 200 },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "description",
+        "language",
+        "category",
+        "temperatureC",
+        "rainfallMm",
+        "windKmh",
+        "humidityPercent",
+        "reportDate",
+        "published",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AgricultureArticle": {
+      "title": "AgricultureArticle",
+      "description": "Crop and farming guidance article managed by the Admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 8000 },
+        "language": { "type": "string", "enum": ["gu", "en"] },
+        "category": {
+          "type": "string",
+          "enum": [
+            "groundnut",
+            "cotton",
+            "sesame",
+            "wheat",
+            "seeds",
+            "fertilizers",
+            "irrigation",
+            "diseases_pests",
+            "harvesting",
+            "farming_techniques"
+          ]
+        },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "pdfUrl": { "type": "string", "maxLength": 1000 },
+        "pdfName": { "type": "string", "maxLength": 200 },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "description",
+        "language",
+        "category",
+        "published",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GovernmentScheme": {
+      "title": "GovernmentScheme",
+      "description": "Government agriculture scheme card with verified links and documents.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 4000 },
+        "language": { "type": "string", "enum": ["gu", "en"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "eligibility": { "type": "string", "minLength": 2, "maxLength": 1000 },
+        "requiredDocuments": { "type": "array" },
+        "officialUrl": { "type": "string", "minLength": 8, "maxLength": 500 },
+        "officialLabel": { "type": "string", "maxLength": 120 },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "description",
+        "language",
+        "category",
+        "eligibility",
+        "requiredDocuments",
+        "officialUrl",
+        "published",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MarketPrice": {
+      "title": "MarketPrice",
+      "description": "Manually entered APMC / local market price record.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "language": { "type": "string", "enum": ["gu", "en"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "cropName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "priceInr": { "type": "number" },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "marketSource": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "priceDate": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "language",
+        "category",
+        "cropName",
+        "priceInr",
+        "unit",
+        "marketSource",
+        "priceDate",
+        "published",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Badodar village news, circulars, and PDF/image announcements.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 5000 },
+        "language": { "type": "string", "enum": ["gu", "en"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "pdfUrl": { "type": "string", "maxLength": 1000 },
+        "pdfName": { "type": "string", "maxLength": 200 },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "description",
+        "language",
+        "category",
+        "published",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Admin-published alert dispatched to website and Android FCM subscribers.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 1000 },
+        "language": { "type": "string", "enum": ["gu", "en"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "priority": { "type": "string", "enum": ["normal", "alert"] },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "description",
+        "language",
+        "category",
+        "priority",
+        "published",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppSetting": {
+      "title": "AppSetting",
+      "description": "Public portal configuration managed exclusively by the Admin.",
+      "type": "object",
+      "properties": {
+        "villageNameGu": { "type": "string", "maxLength": 120 },
+        "villageNameEn": { "type": "string", "maxLength": 120 },
+        "defaultLanguage": { "type": "string", "enum": ["gu", "en"] },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["defaultLanguage", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admin_users/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Single authorized Admin UID registry (read own doc only, console-managed writes)."
+    },
+    "/weather_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/WeatherReport" },
+      "description": "Manual Admin-reported weather updates for Badodar."
+    },
+    "/agriculture_articles/{articleId}": {
+      "schema": { "$ref": "#/entities/AgricultureArticle" },
+      "description": "Published and draft agriculture articles across 10 crop/farming categories."
+    },
+    "/government_schemes/{schemeId}": {
+      "schema": { "$ref": "#/entities/GovernmentScheme" },
+      "description": "Verified government schemes and subsidies."
+    },
+    "/market_prices/{priceId}": {
+      "schema": { "$ref": "#/entities/MarketPrice" },
+      "description": "Manual APMC market prices entered by the Admin."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Village news, circulars, and image/PDF announcements."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Admin-published notifications for web and Android push alerts."
+    },
+    "/app_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSetting" },
+      "description": "Portal-level settings managed by the Admin."
+    }
+  }
+}

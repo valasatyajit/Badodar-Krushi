@@ -1,0 +1,8 @@
+{
+  "name": "Badodar Agriculture & Weather Information",
+  "description": "Bilingual Gujarati and English agriculture, manual weather, government schemes, market prices, and farming calculator portal for Badodar village, Keshod, Junagadh, Gujarat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
