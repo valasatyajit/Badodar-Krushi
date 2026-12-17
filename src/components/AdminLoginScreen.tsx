@@ -1,8 +1,14 @@
 import { FormEvent, useState } from 'react';
-import { signInWithEmailAndPassword, signOut, User } from 'firebase/auth';
+import {
+  GoogleAuthProvider,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  User,
+} from 'firebase/auth';
 import { ArrowLeft, Eye, EyeOff, Globe, Lock, ShieldAlert } from 'lucide-react';
 import { auth } from '../firebase/firebaseClient';
-import { checkIsAdminUser } from '../firebase/contentService';
+import { ensureAuthorizedAdminProfile } from '../firebase/contentService';
 import { UI_TEXT } from '../i18n/translations';
 import { Language } from '../types/agriculture';
 import { validateAdminLoginInput } from '../utils/validation';
@@ -32,6 +38,39 @@ export function AdminLoginScreen({
   const [authError, setAuthError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const completeAuthorization = async (user: User) => {
+    const isAuthorized = await ensureAuthorizedAdminProfile(user);
+    if (!isAuthorized) {
+      const uid = user.uid;
+      await signOut(auth);
+      setAuthError(`${t.authUnauthorizedUid} (UID: ${uid}) — ${t.authSetupHint}`);
+      return;
+    }
+    onLoginSuccess(user);
+  };
+
+  const handleGoogleSignIn = async () => {
+    setAuthError(null);
+    setEmailError(null);
+    setPasswordError(null);
+    setSubmitting(true);
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const credential = await signInWithPopup(auth, provider);
+      await completeAuthorization(credential.user);
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/popup-blocked') {
+        setAuthError(t.googlePopupBlocked);
+      } else {
+        setAuthError(err instanceof Error ? err.message : t.authInvalidCreds);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setAuthError(null);
@@ -59,16 +98,7 @@ export function AdminLoginScreen({
     setSubmitting(true);
     try {
       const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
-      const isAuthorized = await checkIsAdminUser(credential.user.uid);
-
-      if (!isAuthorized) {
-        const uid = credential.user.uid;
-        await signOut(auth);
-        setAuthError(`${t.authUnauthorizedUid} (UID: ${uid}) — ${t.authSetupHint}`);
-        return;
-      }
-
-      onLoginSuccess(credential.user);
+      await completeAuthorization(credential.user);
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
       if (
@@ -124,13 +154,28 @@ export function AdminLoginScreen({
       </header>
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-md bg-white border border-[#DCE4D8] rounded-xl p-6 sm:p-8 space-y-6">
+        <div className="w-full max-w-md bg-white border border-[#DCE4D8] rounded-xl p-6 sm:p-8 space-y-5">
           <div className="space-y-2">
             <div className="w-11 h-11 rounded-lg bg-[#FEF9C3] border border-[#EAB308]/30 flex items-center justify-center">
               <Lock className="w-5 h-5 text-[#854D0E]" aria-hidden="true" />
             </div>
             <h1 className="text-2xl font-bold text-[#132419]">{t.adminLoginTitle}</h1>
             <p className="text-sm text-[#4B5E51] leading-relaxed">{t.adminLoginSubtitle}</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={submitting}
+            className="w-full py-3 px-4 text-sm font-semibold text-white bg-[#166534] hover:bg-[#14532D] disabled:opacity-60 rounded-lg transition-colors min-h-[44px]"
+          >
+            {submitting ? t.signingIn : t.googleLoginBtn}
+          </button>
+
+          <div className="relative flex items-center py-1">
+            <div className="flex-grow border-t border-[#E5ECE2]" />
+            <span className="shrink mx-3 text-xs text-[#5F7365]">{t.orEmailLogin}</span>
+            <div className="flex-grow border-t border-[#E5ECE2]" />
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -208,7 +253,7 @@ export function AdminLoginScreen({
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 px-4 text-sm font-semibold text-white bg-[#166534] hover:bg-[#14532D] disabled:opacity-60 rounded-lg transition-colors min-h-[44px]"
+              className="w-full py-2.5 px-4 text-sm font-semibold text-[#14532D] bg-[#F2F6F0] hover:bg-[#E4EDE0] border border-[#CBD5C7] disabled:opacity-60 rounded-lg transition-colors min-h-[44px]"
             >
               {submitting ? t.signingIn : t.adminLoginSubmit}
             </button>
@@ -218,7 +263,7 @@ export function AdminLoginScreen({
 
           <div className="pt-4 border-t border-[#E5ECE2] flex items-center justify-between gap-4 text-xs">
             <span className="text-[#4B5E51]">
-              {language === 'gu' ? 'માત્ર ૧ અધિકૃત Admin UID' : 'Single Admin UID only'}
+              {language === 'gu' ? 'માત્ર અધિકૃત એડમિન માટે' : 'Authorized Admin only'}
             </span>
             <button
               type="button"

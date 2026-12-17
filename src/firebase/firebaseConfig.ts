@@ -1,21 +1,27 @@
+import appletConfig from '../../firebase-applet-config.json';
+
 export interface FirebaseWebConfig {
   apiKey: string;
   authDomain: string;
   projectId: string;
+  firestoreDatabaseId: string;
   storageBucket: string;
   messagingSenderId: string;
   appId: string;
   measurementId: string;
+  oAuthClientId?: string;
 }
 
 export const BADODAR_DEFAULT_CONFIG: FirebaseWebConfig = {
-  apiKey: 'AIzaSyCVVKokvqSRJIj18-5xr9vCHo6ZdOTcBds',
-  authDomain: 'badodar-krushi.firebaseapp.com',
-  projectId: 'badodar-krushi',
-  storageBucket: 'badodar-krushi.firebasestorage.app',
-  messagingSenderId: '1054897746116',
-  appId: '1:1054897746116:web:b0848b2ffdcb5d77225991',
-  measurementId: 'G-3XPQP53BMW',
+  apiKey: appletConfig.apiKey,
+  authDomain: appletConfig.authDomain,
+  projectId: appletConfig.projectId,
+  firestoreDatabaseId: appletConfig.firestoreDatabaseId,
+  storageBucket: appletConfig.storageBucket,
+  messagingSenderId: appletConfig.messagingSenderId,
+  appId: appletConfig.appId,
+  measurementId: appletConfig.measurementId || '',
+  oAuthClientId: appletConfig.oAuthClientId,
 };
 
 function pickValid(
@@ -46,6 +52,11 @@ export function resolveFirebaseConfig(
       BADODAR_DEFAULT_CONFIG.projectId,
       (v) => /^[a-z][a-z0-9-]{4,29}$/.test(v)
     ),
+    firestoreDatabaseId: pickValid(
+      env.VITE_FIREBASE_DATABASE_ID,
+      BADODAR_DEFAULT_CONFIG.firestoreDatabaseId,
+      (v) => /^[a-z0-9-]+$/i.test(v)
+    ),
     storageBucket: pickValid(
       env.VITE_FIREBASE_STORAGE_BUCKET,
       BADODAR_DEFAULT_CONFIG.storageBucket,
@@ -66,5 +77,6 @@ export function resolveFirebaseConfig(
       BADODAR_DEFAULT_CONFIG.measurementId,
       (v) => /^G-[A-Z0-9]+$/i.test(v)
     ),
+    oAuthClientId: BADODAR_DEFAULT_CONFIG.oAuthClientId,
   };
 }

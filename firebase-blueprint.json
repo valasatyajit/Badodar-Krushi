@@ -11,7 +11,7 @@
         "active": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["uid", "email", "role", "active"]
+      "required": ["uid", "email", "role", "active", "createdAt"]
     },
     "WeatherReport": {
       "title": "WeatherReport",

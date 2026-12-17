@@ -7,7 +7,7 @@ firebase.initializeApp({
   projectId: 'badodar-krushi',
   storageBucket: 'badodar-krushi.firebasestorage.app',
   messagingSenderId: '1054897746116',
-  appId: '1:1054897746116:web:b0848b2ffdcb5d77225991',
+  appId: '1:1054897746116:web:81989534e3930ec8225991',
 });
 
 const messaging = firebase.messaging();

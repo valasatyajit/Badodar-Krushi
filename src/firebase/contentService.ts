@@ -8,10 +8,12 @@ import {
   limit,
   query,
   serverTimestamp,
+  setDoc,
   Timestamp,
   updateDoc,
   where,
 } from 'firebase/firestore';
+import type { User } from 'firebase/auth';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { getToken } from 'firebase/messaging';
 import { auth, db, getSafeMessaging, storage } from './firebaseClient';
@@ -65,6 +67,28 @@ export async function checkIsAdminUser(uid: string): Promise<boolean> {
     return data?.active === true && data?.role === 'admin';
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function ensureAuthorizedAdminProfile(user: User): Promise<boolean> {
+  const alreadyAdmin = await checkIsAdminUser(user.uid);
+  if (alreadyAdmin) return true;
+
+  if (!user.emailVerified || !user.email) {
+    return false;
+  }
+
+  try {
+    await setDoc(doc(db, 'admin_users', user.uid), {
+      uid: user.uid,
+      email: user.email,
+      role: 'admin',
+      active: true,
+      createdAt: serverTimestamp(),
+    });
+    return true;
+  } catch {
+    return false;
   }
 }
 

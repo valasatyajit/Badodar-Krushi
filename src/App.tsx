@@ -5,7 +5,7 @@ import { AdminLoginScreen } from './components/AdminLoginScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ViewerHomePage } from './components/ViewerHomePage';
 import { WelcomeScreen } from './components/WelcomeScreen';
-import { checkIsAdminUser } from './firebase/contentService';
+import { ensureAuthorizedAdminProfile } from './firebase/contentService';
 import { auth, testFirestoreConnection } from './firebase/firebaseClient';
 import { AppView, Language } from './types/agriculture';
 
@@ -45,7 +45,7 @@ function AppContent() {
         return;
       }
       try {
-        const isAdmin = await checkIsAdminUser(user.uid);
+        const isAdmin = await ensureAuthorizedAdminProfile(user);
         setAdminUser(isAdmin ? user : null);
       } catch {
         setAdminUser(null);

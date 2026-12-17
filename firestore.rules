@@ -33,6 +33,11 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isAllowedAdminEmail() {
+      return isVerifiedEmail() &&
+        request.auth.token.email in ['satyajitvala23@gmail.com', 'satyajitvala177@gmail.com'];
+    }
+
     function isAdmin() {
       return isSignedIn() &&
         exists(/databases/$(database)/documents/admin_users/$(request.auth.uid)) &&
@@ -68,6 +73,16 @@ service cloud.firestore {
     }
 
     // --- Entity Validation Blueprints ---
+    function isValidAdminUser(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'active', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'role', 'active', 'createdAt']) &&
+        data.uid is string && data.uid == adminId && data.uid == request.auth.uid &&
+        data.email is string && data.email == request.auth.token.email &&
+        data.role is string && data.role == 'admin' &&
+        data.active is bool && data.active == true &&
+        data.createdAt is timestamp;
+    }
+
     function isValidWeatherReport(data) {
       return data.keys().hasAll([
           'title', 'description', 'language', 'category',
@@ -231,11 +246,15 @@ service cloud.firestore {
 
     // --- Collection Rules ---
 
-    // Admin Users: Strictly console-managed writes; authenticated user may only read their own record
+    // Admin Users: Verified designated admin email may create own initial record once; no list/update/delete
     match /admin_users/{adminId} {
       allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
       allow list: if false;
-      allow write: if false;
+      allow create: if isValidId(adminId) && isAllowedAdminEmail() &&
+        !exists(/databases/$(database)/documents/admin_users/$(adminId)) &&
+        isValidAdminUser(incoming(), adminId) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
     }
 
     // Manual Weather Reports

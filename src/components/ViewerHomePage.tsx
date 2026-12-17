@@ -357,8 +357,8 @@ export function ViewerHomePage({
                 <p className="text-xs text-[#713F12]/90 leading-relaxed">
                   {liveErrorKind === 'offline' || firestoreOnline === false
                     ? language === 'gu'
-                      ? 'badodar-krushi માં હજી Firestore (default) ડેટાબેઝ બનાવેલ નથી અથવા નેટવર્ક ઓફલાઇન છે. Firebase Console માં Firestore બનાવ્યા પછી રિફ્રેશ કરો — ત્યાં સુધી Demo પૂર્વાવલોકન અને ગણતરી ચાલુ છે.'
-                      : 'Firestore (default) database is not yet created in badodar-krushi or the client is offline. Create Firestore Database in Firebase Console then refresh — Demo preview and calculators remain usable.'
+                      ? 'હાલમાં Firestore સર્વર સાથે જોડાણ ઉપલબ્ધ નથી. ઇન્ટરનેટ ચકાસીને રિફ્રેશ કરો — ત્યાં સુધી Demo પૂર્વાવલોકન અને ગણતરી ચાલુ છે.'
+                      : 'Firestore server is currently unreachable. Check your connection and click Refresh — Demo preview and calculators remain usable.'
                     : liveErrorKind === 'rules'
                     ? language === 'gu'
                       ? 'Firestore નિયમો (firestore.rules) Deploy કર્યા પછી અહીં સાચો ડેટા લોડ થશે. ત્યાં સુધી Demo પૂર્વાવલોકન જોઈ શકાય છે.'
